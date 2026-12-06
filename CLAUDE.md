@@ -98,16 +98,23 @@ Cookbook last read: never
 - First time: read INDEX.md, PRINCIPLES.md and every rules/ file, then set "Cookbook last read" to the newest
   CHANGELOG.md entry (date · name).
 - Session start and after compaction: read only the CHANGELOG.md entries above that one. Open only the files they
-  name that matter for this project, then update the line.
-- Before building something, search, don't browse: grep INDEX.md and the "**Keywords:**" lines in agents/,
-  recipes/, snippets/ and learnings/. Read only the first ~12 lines of the best match (In short, Use when / Skip if),
-  then only the `## ` section you need. Never read a whole folder. Open claude-code/ only for testing, safety, speed
-  or credits.
+  name that matter for this project, then update the line. If one names an agent this project has a copy of in
+  .claude/agents/, re-copy it from the Cookbook.
+- In doubt, or before building something: search INDEX.md first, don't browse. grep it and the "**Keywords:**" lines;
+  each INDEX line shows the stack (any, web, pwa, mobile, backend) and status (proven, or exp for experimental).
+  Read only the first ~12 lines of the best match, then only the `## ` section you need. Never read a whole folder.
 - Nothing found: add a line to wanted.md (date · project · what) and commit it, then build.
 - Read starter/ only when creating a new project: start from the closest app in starter/blueprints.md.
-- Give back in the same session (TEMPLATE.md; INDEX.md and CHANGELOG.md lines; agents/cookbook-keeper.md; commit to
-  main; no secrets or personal data; update an entry rather than duplicate it):
+- Agents: the Cookbook's agents/ holds the one master copy. Copy it into .claude/agents/ unchanged; improve the
+  master in the Cookbook, never a private copy.
+- A piece shaped your work: add one line to usage.md (date · project · path · helped | partly | failed | not needed).
+- End of every session: ask "did we learn anything worth keeping?", tell me in one line what you're sending, and give
+  it back in the same session (TEMPLATE.md; INDEX.md and CHANGELOG.md lines; agents/cookbook-keeper.md; commit to
+  main; no secrets or personal data; update a piece rather than duplicate it):
   - It works: code to snippets/ (our own code only), how-to to recipes/, lessons to learnings/; remove your
     wanted.md line. A good idea for later is one line in ideas.md.
-  - An entry you used failed or needed a fix: correct that entry. Put what failed under Gotchas, make its steps
-    and code the way that works, and fix its top lines so the next project starts the right way.
+  - A piece you used: add a line to its "## Field notes" (date · project · worked | partly | failed: what happened;
+    good when X, for Y do Z).
+  - It failed or needed a fix: also correct the piece itself. Put what failed under Gotchas, make its steps and code
+    the way that works, and fix its top lines so the next project starts the right way.
+  - You improved an agent: change the master in the Cookbook's agents/, then re-copy it here.
