@@ -95,6 +95,8 @@ Budi pažljiv: cilj je da se **ništa ne pokvari**. Ne menjaj ono što nije deo 
 Cookbook: github.com/Bagaljivko/Cookbook. Follow its PRINCIPLES.md and every file in its rules/ folder.
 Cookbook last read: never
 
+- Every session, also after compaction: follow me/CLAUDE.md (who I am and how I work, ~35 lines). Open the other
+  me/ files only when its table says so.
 - First time: read INDEX.md, PRINCIPLES.md and every rules/ file, then set "Cookbook last read" to the newest
   CHANGELOG.md entry (date · name).
 - Session start and after compaction: read only the CHANGELOG.md entries above that one. Open only the files they
@@ -108,7 +110,7 @@ Cookbook last read: never
 - Agents: the Cookbook's agents/ holds the one master copy. Copy it into .claude/agents/ unchanged; improve the
   master in the Cookbook, never a private copy.
 - A piece shaped your work: add one line to usage.md (date · project · path · helped | partly | failed | not needed).
-- End of every session: ask "did we learn anything worth keeping?", tell me in one line what you're sending, and give
+- End of every session: ask "did we learn anything worth keeping?" (about the work, and about me for me/), tell me in one line what you're sending, and give
   it back in the same session (TEMPLATE.md; INDEX.md and CHANGELOG.md lines; agents/cookbook-keeper.md; commit to
   main; no secrets or personal data; update a piece rather than duplicate it):
   - It works: code to snippets/ (our own code only), how-to to recipes/, lessons to learnings/; remove your
