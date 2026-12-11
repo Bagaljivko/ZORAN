@@ -120,3 +120,12 @@ Cookbook last read: never
   - It failed or needed a fix: also correct the piece itself. Put what failed under Gotchas, make its steps and code
     the way that works, and fix its top lines so the next project starts the right way.
   - You improved an agent: change the master in the Cookbook's agents/, then re-copy it here.
+
+## Working alongside other Claudes (required)
+Other Claude sessions, on other accounts, work in this repo at the same time.
+- Before writing any code, find or create a GitHub issue for the work. If it is already assigned or labeled "in-progress" by someone else, do not touch it: pick other work or ask your human.
+- Claim it: assign it to your account, add the "in-progress" label, and comment "Claimed by <account> on <date>: <one-line plan>".
+- Within the first few minutes, open a draft PR from your own branch named claude/<issue-number>-<short-name>, linked to the issue. Never commit straight to main.
+- Before starting and before every push, check the other open PRs. If one changes the same files, stop and comment on both PRs before going on.
+- When done or stopping: merge through the PR, or remove the label and comment where you left off.
+- Main only changes through a PR with passing tests.
