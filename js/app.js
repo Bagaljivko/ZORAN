@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.16.0';
+  var APP_VERSION = '1.17.0';
   var P = window.Proracun, C = window.Crtez;
   var LINK_APLIKACIJE = 'https://bagaljivko.github.io/ZORAN/';
 
@@ -167,6 +167,7 @@
       var akt = cilj === ime || (radni && cilj === 'proracun');
       if (akt) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    requestAnimationFrame(function () { Pokret.osveziKartice(); Pokret.osveziIzbore(); });
     document.title = 'Zoran — ' + (radni ? 'Proračun' : EKRANI[ime].naziv);
     if (!bezIstorije && location.hash !== '#' + ime) {
       // kao kartice u aplikaciji: sa Proračuna na drugi ekran ide novi korak u istoriji, pa „Nazad“ vraća na Proračun;
@@ -233,6 +234,30 @@
     $('#polje-xz').hidden = nacin !== 'x1' && nacin !== 'x2';
     $('#xz-indeks').textContent = nacin === 'x2' ? '₂' : '₁';
     if ((nacin === 'x1' || nacin === 'x2') && $('#u-xz').value.trim() === '') $('#u-xz').value = '0';
+    Pokret.osveziIzbore();
+  }
+  /** Snimak unosa za „Poništi“: sirov tekst polja, raspodela i da li je a zadato ručno. */
+  function snimakUnosa() {
+    var s = { polja: {}, raspodela: trenutnaRaspodela(), aRucno: aRucno };
+    POLJA.forEach(function (k) { s.polja[k] = $('#u-' + k).value; });
+    return s;
+  }
+  function vratiUnos(s) {
+    postaviRaspodelu(s.raspodela);
+    POLJA.forEach(function (k) { $('#u-' + k).value = s.polja[k]; });
+    postaviRucnoA(s.aRucno);
+    rolajPomeranje = true;
+    preracunaj();
+    $('#napomena-proracun').textContent = 'Vraćen je prethodni unos.';
+  }
+  /** Izmena unosa sa „Poništi“ (7 s): snimi, izmeni odmah, ponudi povratak. */
+  function izmenaSaPonisti(poruka, izmena) {
+    var pre = snimakUnosa();
+    rolajPomeranje = true;
+    izmena();
+    var posle = snimakUnosa();
+    if (JSON.stringify(pre) === JSON.stringify(posle)) return;
+    Pokret.ponisti(poruka, function () { vratiUnos(pre); });
   }
   function upisiUnos(vrednostiMm) {
     if (vrednostiMm.raspodela !== undefined) postaviRaspodelu(vrednostiMm.raspodela);
@@ -331,8 +356,10 @@
   }
 
   /** Ispod crteža: izračunato pomeranje profila i provera osnog rastojanja. */
+  var rolajPomeranje = false, prethodnoPomeranje = null;
   function prikaziPomeranje(rez) {
     var t = $('#tablica-pomeranje'), tp = $('#tablica-provera'), st = $('#provera-status');
+    var rolaj = rolajPomeranje; rolajPomeranje = false;
     t.innerHTML = ''; tp.innerHTML = ''; st.textContent = ''; st.classList.remove('odstupa');
     if (!rez || !rez.raspodela) return;
     var rs = rez.raspodela, J = jedDuz(), u = rez.ulaz;
@@ -342,7 +369,19 @@
       { naziv: 'Pomeranje profila <i>x</i>₁·<i>m</i>ₙ', v: duz(rs.pom1), dec: Math.max(3, pod.decimale), jed: J, tekst: 'Pomeranje profila 1' },
       { naziv: 'Koeficijent <i>x</i>₂ (veliki)', v: rs.x2, dec: 4, tekst: 'Koeficijent x2' },
       { naziv: 'Pomeranje profila <i>x</i>₂·<i>m</i>ₙ', v: duz(rs.pom2), dec: Math.max(3, pod.decimale), jed: J, tekst: 'Pomeranje profila 2' }
-    ].forEach(function (sp) { t.appendChild(redTablice(sp)); });
+    ].forEach(function (sp, i) {
+      var red = redTablice(sp);
+      t.appendChild(red);
+      // broj se odbrojava samo posle izmene jednim dodirom (raspodela, Primeni, Poništi), nikad dok se kuca
+      var staro = prethodnoPomeranje && prethodnoPomeranje[i];
+      if (rolaj && staro && staro.dec === sp.dec && staro.jed === sp.jed && isFinite(staro.v) && isFinite(sp.v)) {
+        // brojanje kreće od broja koji je trenutno na ekranu, pa druga brza izmena ne skače (Cookbook 2026-12-16)
+        Pokret.rolaj(red.querySelector('.vrednost'), staro.v, sp.v, function (x) { if (prethodnoPomeranje && prethodnoPomeranje[i]) prethodnoPomeranje[i].v = x; return fmt(x, sp.dec); });
+      }
+    });
+    prethodnoPomeranje = [rs.sumaX, rs.x1, duz(rs.pom1), rs.x2, duz(rs.pom2)].map(function (v, i) {
+      return { v: v, dec: i === 0 || i === 1 || i === 3 ? 4 : Math.max(3, pod.decimale), jed: i === 2 || i === 4 ? J : undefined };
+    });
     if (rs.pomereno) t.appendChild(el('p', { class: 'sitno', text: 'Raspodela je pomerena da oba koeficijenta budu najmanje x_min (bez podsecanja).' }));
     var kl = P.specificnoKlizanje(rez);
     [kl.zeta1, kl.zeta2].forEach(function (z, i) {
@@ -548,6 +587,7 @@
     if (!o || typeof o !== 'object') return;
     if (typeof o.KA === 'string') $$('input[name="k-KA"]').forEach(function (r) { r.checked = r.value === o.KA; });
     if (typeof o.Q === 'string') $$('input[name="k-Q"]').forEach(function (r) { r.checked = r.value === o.Q; });
+    Pokret.osveziIzbore();
     if (Array.isArray(o.mat)) $$('[data-kmat]').forEach(function (s, i) { if (typeof o.mat[i] === 'string' && s.querySelector('option[value="' + o.mat[i] + '"]')) s.value = o.mat[i]; });
     $$('[data-kpolje]').forEach(function (inp) { var v = o[inp.getAttribute('data-kpolje')]; if (typeof v === 'string') inp.value = v; });
   }
@@ -620,6 +660,7 @@
       if (typeof p[1] !== 'string') return;
       $$('input[name="c-' + p[0] + '"]').forEach(function (r) { r.checked = r.value === p[1]; });
     });
+    Pokret.osveziIzbore();
     $$('[data-crtez]').forEach(function (inp) {
       var niz = o[inp.getAttribute('data-crtez')];
       var v = Array.isArray(niz) ? niz[+inp.getAttribute('data-i')] : undefined;
@@ -814,11 +855,19 @@
     lista.forEach(function (v, i) {
       akc.appendChild(el('td', { class: 'akcije' }, [
         el('button', { type: 'button', class: 'dugme', text: 'Učitaj', 'aria-label': 'Učitaj ' + v.ime + ' u proračun', onclick: function () {
-          postaviRucnoA(true); upisiUnos(v.ulaz); preracunaj(); prikaziEkran('proracun');
-          $('#napomena-proracun').textContent = 'Učitana je ' + v.ime + '.';
+          izmenaSaPonisti('Učitana je ' + v.ime + '.', function () {
+            postaviRucnoA(true); upisiUnos(v.ulaz); preracunaj(); prikaziEkran('proracun');
+            $('#napomena-proracun').textContent = 'Učitana je ' + v.ime + '.';
+          });
         } }), ' ',
         el('button', { type: 'button', class: 'dugme', text: 'Obriši', 'aria-label': 'Obriši ' + v.ime, onclick: function () {
-          var l = citajVarijante(); l.splice(i, 1); pisi(VARIJANTE_KLJUC, l); prikaziVarijante();
+          var l = citajVarijante(), obrisana = l.splice(i, 1)[0]; pisi(VARIJANTE_KLJUC, l); prikaziVarijante();
+          Pokret.ponisti('Obrisana je ' + v.ime + '.', function () {
+            var l2 = citajVarijante();
+            l2.splice(Math.min(i, l2.length), 0, obrisana);
+            while (l2.length > 6) l2.shift();
+            pisi(VARIJANTE_KLJUC, l2); prikaziVarijante();
+          });
         } })
       ]));
     });
@@ -1005,11 +1054,13 @@
 
   function primeniKombinaciju(k, u) {
     var b = poslednjiRez ? poslednjiRez.ulaz.b : P.PODRAZUMEVANO.b;
-    postaviRucnoA(true);
-    upisiUnos({ z1: k.z1, z2: k.z2, mn: k.mn, beta: u.beta, alfaN: u.alfaN, a: u.a, b: b, raspodela: 'din' }); // predlog Savetnika je po DIN 3992
-    preracunaj();
-    prikaziEkran('proracun');
-    $('#napomena-proracun').innerHTML = 'Primenjeno iz Savetnika: <i>m</i>ₙ = ' + esc(zaPolje(k.mn)) + ' mm, <i>z</i>₁ = ' + k.z1 + ', <i>z</i>₂ = ' + k.z2 + '.';
+    izmenaSaPonisti('Primenjeno iz Savetnika.', function () {
+      postaviRucnoA(true);
+      upisiUnos({ z1: k.z1, z2: k.z2, mn: k.mn, beta: u.beta, alfaN: u.alfaN, a: u.a, b: b, raspodela: 'din' }); // predlog Savetnika je po DIN 3992
+      preracunaj();
+      prikaziEkran('proracun');
+      $('#napomena-proracun').innerHTML = 'Primenjeno iz Savetnika: <i>m</i>ₙ = ' + esc(zaPolje(k.mn)) + ' mm, <i>z</i>₁ = ' + k.z1 + ', <i>z</i>₂ = ' + k.z2 + '.';
+    });
   }
 
   // ------------------------------------------------------------------
@@ -1032,14 +1083,18 @@
     if (!f) { stanje.textContent = ''; return; }
     if (f.size > 300 * 1024 * 1024) { stanje.textContent = 'Fajl je prevelik (više od 300 MB).'; return; }
     stanje.textContent = 'Čitam „' + f.name + '“ (' + (f.size / 1024).toFixed(0) + ' KB)…';
+    var np = Pokret.napredak(this.closest('label'), 'Čitam');
     f.arrayBuffer().then(function (ab) {
       return ucitajSldprt().then(function (Sl) {
-        return Sl.analiziraj(new Uint8Array(ab), { inflateRaw: typeof DecompressionStream !== 'undefined' ? inflateRaw : null });
+        // procenat je stvaran: koliko je komprimovanih blokova od ukupnog broja već pročitano
+        return Sl.analiziraj(new Uint8Array(ab), { inflateRaw: typeof DecompressionStream !== 'undefined' ? inflateRaw : null, napredak: function (g, u) { if (u > 1) np.procenat(100 * g / u); } });
       });
     }).then(function (r) {
       stanje.textContent = '„' + f.name + '“ — ' + r.format + '.';
+      np.gotovo('Pročitano');
       prikaziUvoz(r, f.name);
     }).catch(function (e) {
+      np.prekini();
       stanje.textContent = 'Fajl nije mogao da se pročita: ' + e.message;
     });
   });
@@ -1109,10 +1164,12 @@
         primenjeno.push(par.naziv.replace(/\s*\[.*\]$/, ''));
       });
       if (!primenjeno.length) { poruka.textContent = 'Nijedan podatak nije označen.'; return; }
-      upisiUnos(nove);
-      preracunaj();
-      prikaziEkran('proracun');
-      $('#napomena-proracun').textContent = 'Primenjeno iz fajla „' + imeFajla + '“: ' + primenjeno.join(', ') + '.';
+      izmenaSaPonisti('Primenjeno iz fajla „' + imeFajla + '“.', function () {
+        upisiUnos(nove);
+        preracunaj();
+        prikaziEkran('proracun');
+        $('#napomena-proracun').textContent = 'Primenjeno iz fajla „' + imeFajla + '“: ' + primenjeno.join(', ') + '.';
+      });
     } })]));
     out.appendChild(poruka);
 
@@ -1139,6 +1196,7 @@
     $$('input[name="jedinice"]').forEach(function (r) { r.checked = r.value === pod.jedinice; });
     $$('input[name="znak"]').forEach(function (r) { r.checked = r.value === pod.znak; });
     $$('input[name="decimale"], input[name="decimale-brzo"]').forEach(function (r) { r.checked = Number(r.value) === pod.decimale; });
+    Pokret.osveziIzbore();
     $$('[data-jed-duzina]').forEach(function (s) { s.textContent = '[' + jedDuz() + ']'; });
     $('[data-napomena-inc]').hidden = pod.jedinice !== 'in';
   }
@@ -1218,6 +1276,8 @@
     st.textContent = 'Proveravam…';
     var dugme = this;
     dugme.disabled = true;
+    var np = Pokret.napredak(dugme, 'Proveravam');
+    var ishod = '';
     registracija.update().then(function () {
       if (registracija.waiting) return novaVerzijaSpremna();
       var inst = registracija.installing;
@@ -1227,14 +1287,18 @@
           inst.addEventListener('statechange', function () {
             if (inst.state === 'installed') { novaVerzijaSpremna(); resolve(); }
             else if (inst.state === 'redundant') { st.textContent = 'Preuzimanje nove verzije nije uspelo. Pokušaj ponovo.'; resolve(); }
-            else if (inst.state === 'activated') { st.textContent = 'Imaš najnoviju verziju.'; resolve(); }
+            else if (inst.state === 'activated') { st.textContent = 'Imaš najnoviju verziju.'; ishod = 'Najnovija'; resolve(); }
           });
         });
       }
       st.textContent = 'Imaš najnoviju verziju.';
+      ishod = 'Najnovija';
     }).catch(function () {
       st.textContent = navigator.onLine ? 'Provera nije uspela. Pokušaj ponovo.' : 'Nema veze sa internetom — provera nije moguća.';
-    }).then(function () { dugme.disabled = false; });
+    }).then(function () {
+      dugme.disabled = false;
+      if (registracija.waiting) np.gotovo('Spremno'); else if (ishod) np.gotovo(ishod); else np.prekini();
+    });
   });
   $('#dugme-osvezi').addEventListener('click', function () {
     if (registracija && registracija.waiting) {
@@ -1337,14 +1401,13 @@
       setTimeout(function () { b.textContent = stari; b.classList.remove('kopirano'); }, 1500);
     });
   });
-  $('#dugme-obrisi').addEventListener('click', function () { $('#potvrda-brisanja').hidden = false; $('#dugme-obrisi-ne').focus(); });
-  $('#dugme-obrisi-ne').addEventListener('click', function () { $('#potvrda-brisanja').hidden = true; });
-  $('#dugme-obrisi-da').addEventListener('click', function () {
+  // radnja ne može da se poništi, pa se potvrđuje držanjem (1,2 s), bez pitanja „Da li si siguran?“
+  Pokret.drziZaPotvrdu($('#dugme-obrisi'), function () {
     var p = [];
     if (window.caches) p.push(caches.keys().then(function (k) { return Promise.all(k.map(function (n) { return caches.delete(n); })); }));
     if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
     Promise.all(p).catch(function () {}).then(function () { location.reload(); });
-  });
+  }, { posle: 'Brišem keš…' });
 
   $('#dugme-kopiraj-sve').addEventListener('click', function () {
     var b = this;
@@ -1536,6 +1599,7 @@
     pisi(VARIJANTE_KLJUC, l);
     prikaziVarijante();
     $('#obavestenje').textContent = 'Sačuvana je Varijanta ' + br + '.';
+    Pokret.napredak(this, 'Čuvam').gotovo('Sačuvana Varijanta ' + br);
   });
   $('#dugme-kopiraj-poredjenje').addEventListener('click', function () {
     var b = this;
@@ -1663,9 +1727,11 @@
       ].filter(Boolean).forEach(function (sp) { t.appendChild(redTablice(sp)); });
       kart.appendChild(t);
       kart.appendChild(el('div', { class: 'dugmad' }, [el('button', { type: 'button', class: 'dugme', text: 'Primeni', 'aria-label': 'Primeni modul ' + zaPolje(o.mn) + ', z₁ = ' + o.z1 + ', z₂ = ' + o.z2, onclick: function () {
-        postaviRucnoA(r.imaA); // bez zadatog rastojanja opcija ima idealno a, pa ostaje automatsko
-        upisiUnos({ z1: o.z1, z2: o.z2, mn: o.mn, a: o.a });
-        preracunaj();
+        izmenaSaPonisti('Primenjeno iz koraka 0.', function () {
+          postaviRucnoA(r.imaA); // bez zadatog rastojanja opcija ima idealno a, pa ostaje automatsko
+          upisiUnos({ z1: o.z1, z2: o.z2, mn: o.mn, a: o.a });
+          preracunaj();
+        });
         detaljiVratila.open = false;
         $('#napomena-proracun').innerHTML = 'Primenjeno iz koraka 0: <i>m</i>ₙ = ' + esc(zaPolje(o.mn)) + ' mm, <i>z</i>₁ = ' + o.z1 + ', <i>z</i>₂ = ' + o.z2 + ', <i>a</i> = ' + esc(fmt(duz(o.a))) + ' ' + J + '.';
         $('#forma-proracun').scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -1699,6 +1765,8 @@
   var tajmerTosta = 0;
 
   function tost(tekst) {
+    // obično obaveštenje sačeka da traka „Poništi“ nestane, da se ne preklapaju
+    if (document.documentElement.classList.contains('ima-ponisti')) { setTimeout(function () { tost(tekst); }, 500); return; }
     var t = $('#tost');
     t.textContent = tekst;
     t.hidden = false;
@@ -1770,7 +1838,9 @@
   function greskaPolja(polje, tekst) {
     var g = $('#' + polje.id + '-greska');
     g.textContent = tekst || '';
+    var bila = polje.getAttribute('aria-invalid') === 'true';
     if (tekst) polje.setAttribute('aria-invalid', 'true'); else polje.removeAttribute('aria-invalid');
+    if (tekst && !bila) Pokret.tresi(polje);
   }
   function otvoriUtisak(tip, otvarac, tekst) {
     if (prozor.open) zatvoriPodeli();
@@ -1779,6 +1849,7 @@
     var t = F.TEKST[F.JEZIK].vrste;
     $$('[data-vrsta]', prozorUtisak).forEach(function (s) { s.textContent = t[s.getAttribute('data-vrsta')]; });
     $$('input[name="vrsta-utiska"]', prozorUtisak).forEach(function (r) { r.checked = r.value === (tip || 'bug'); });
+    Pokret.osveziIzbore();
     $('#utisak-mejl').value = predloziMejl();
     $('#utisak-dijag').checked = true;
     greskaPolja($('#utisak-tekst'), '');
@@ -1989,6 +2060,7 @@
     function otvori() {
       baner.hidden = true;
       $('#forma-anketa').reset();
+      Pokret.osveziIzbore();
       $('#an-mejl').value = predloziMejl();
       $('#an-pomaze-greska').textContent = ''; $('#an-mejl-greska').textContent = '';
       if (typeof pr.showModal === 'function') pr.showModal(); else pr.setAttribute('open', '');
@@ -2008,8 +2080,9 @@
       var pomaze = izbor('an-pomaze'), mejl = $('#an-mejl').value.trim();
       $('#an-pomaze-greska').textContent = pomaze ? '' : 'Izaberi ocenu od 1 do 5.';
       $('#an-mejl-greska').textContent = mejl && !F.ispravanMejl(mejl) ? 'Mejl nije ispravan — proveri ga ili ostavi polje prazno.' : '';
-      if (!pomaze) { $('input[name="an-pomaze"]', pr).focus(); return; }
-      if (mejl && !F.ispravanMejl(mejl)) { $('#an-mejl').focus(); return; }
+      if (!pomaze) { Pokret.tresi($('[aria-labelledby="an-natpis-pomaze"]', pr)); $('input[name="an-pomaze"]', pr).focus(); return; }
+      if (mejl && !F.ispravanMejl(mejl)) { if ($('#an-mejl').getAttribute('aria-invalid') !== 'true') Pokret.tresi($('#an-mejl')); $('#an-mejl').setAttribute('aria-invalid', 'true'); $('#an-mejl').focus(); return; }
+      $('#an-mejl').removeAttribute('aria-invalid');
       if (mejl) pisi(F.KLJUC.mejl, mejl);
       var poruka = F.napraviAnketu({
         pomaze: Number(pomaze), cesto: izbor('an-cesto'), preporuka: izbor('an-preporuka'), zelje: $('#an-zelje').value,
@@ -2093,6 +2166,14 @@
     }
     function zavrsiKopiju(izbor) {
       var r = odgovorKopija; odgovorKopija = null;
+      if (izbor === 'ucitaj') {
+        // snimak podataka na ovom uređaju, da posle učitavanja kopije može „Poništi“
+        try {
+          var snimak = {};
+          for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('zoran.') === 0) snimak[k] = localStorage.getItem(k); }
+          sesija.setItem('zoran.pre-drive', JSON.stringify(snimak));
+        } catch (e) { /* bez poništavanja */ }
+      }
       if (typeof prozorD.close === 'function' && prozorD.open) prozorD.close(); else prozorD.removeAttribute('open');
       document.documentElement.classList.remove('prozor-otvoren');
       if (r) r(izbor);
@@ -2124,8 +2205,15 @@
     function sinhronizuj(t, auto) {
       if (uToku) return Promise.resolve();
       uToku = true;
+      // dodir korisnika: dugme pokazuje da radi (bez procenta, jer napredak nije poznat), pa kvačicu
+      var dugmeS = auto ? null : (!$('#dugme-drive-sinh').hidden ? $('#dugme-drive-sinh') : $('#dugme-drive-povezi'));
+      var np = dugmeS ? Pokret.napredak(dugmeS, 'Sinhronizujem') : null;
       return D.sinhronizuj({ sklad: localStorage, fetch: window.fetch.bind(window), token: t, info: info(), pitaj: pitajZaKopiju, auto: !!auto })
-        .then(zavrsi, obradiGresku).then(function () { uToku = false; }, function () { uToku = false; });
+        .then(function (r) {
+          if (np) { if (r && (r.rezultat === 'poslato' || r.rezultat === 'nista')) np.gotovo('Usklađeno'); else np.prekini(); }
+          return zavrsi(r);
+        }, function (g) { if (np) np.prekini(); return obradiGresku(g); })
+        .then(function () { uToku = false; }, function () { uToku = false; });
     }
     /** Dodir korisnika: uzmi pristup (ako je istekao), pa sinhronizuj. */
     function dodirSinhronizuj(prviPut) {
@@ -2180,7 +2268,22 @@
 
     var ucitano = false;
     try { ucitano = sesija.getItem('zoran.drive-ucitano') === '1'; sesija.removeItem('zoran.drive-ucitano'); } catch (e) { ucitano = false; }
-    if (ucitano) setTimeout(function () { tost('Učitani su podaci sa Google Drive-a.'); }, 400);
+    var preDrive = null;
+    try { preDrive = JSON.parse(sesija.getItem('zoran.pre-drive') || 'null'); sesija.removeItem('zoran.pre-drive'); } catch (e) { preDrive = null; }
+    if (ucitano && preDrive && typeof preDrive === 'object') {
+      setTimeout(function () {
+        Pokret.ponisti('Učitani su podaci sa Google Drive-a.', function () {
+          skladisteZakljucano = true; // stranica ne sme da prepiše vraćene podatke dok se ponovo učitava
+          try {
+            var kljucevi = [];
+            for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('zoran.') === 0) kljucevi.push(k); }
+            kljucevi.forEach(function (k) { if (!(k in preDrive)) localStorage.removeItem(k); });
+            Object.keys(preDrive).forEach(function (k) { localStorage.setItem(k, preDrive[k]); });
+          } catch (e) { /* skladište nije dostupno */ }
+          location.reload();
+        });
+      }, 400);
+    } else if (ucitano) setTimeout(function () { tost('Učitani su podaci sa Google Drive-a.'); }, 400);
     osveziPrikaz(ucitano ? 'Učitano sa Drive-a.' : '');
     // podsetnik pri otvaranju: povezano, a pristup je istekao
     if (D.stanje(localStorage).povezano && !token() && !prikazanoObavestenje) $('#drive-baner').hidden = false;
@@ -2247,29 +2350,39 @@
     // proračun iz linka ima prednost nad sačuvanim unosom
     var izLinka = unosIzLinka();
     if (izLinka) {
+      var mojUnos = snimakUnosa();
       if (izLinka.a !== undefined) postaviRucnoA(true);
       upisiUnos(izLinka);
-      setTimeout(function () { $('#napomena-proracun').textContent = 'Učitan je proračun iz linka.'; }, 0);
+      setTimeout(function () {
+        $('#napomena-proracun').textContent = 'Učitan je proračun iz linka.';
+        Pokret.ponisti('Učitan je proračun iz linka.', function () { vratiUnos(mojUnos); }, null, 'Vrati moj unos');
+      }, 0);
       try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* bez čišćenja adrese */ }
     }
   })();
   POLJA.forEach(function (k) { $('#u-' + k).addEventListener('input', zakaziPreracun); });
   $$('input[name="raspodela"]').forEach(function (r) {
-    r.addEventListener('change', function () { postaviRaspodelu(this.value); preracunaj(); });
+    r.addEventListener('change', function () { postaviRaspodelu(this.value); rolajPomeranje = true; preracunaj(); });
   });
   $('#u-a').addEventListener('input', function () { postaviRucnoA(true); });
   $('#dugme-idealno-a').addEventListener('click', function () {
-    postaviRucnoA(false);
-    preracunaj();
-    $('#napomena-proracun').textContent = 'Osno rastojanje je vraćeno na idealno.';
+    izmenaSaPonisti('Osno rastojanje je vraćeno na idealno.', function () {
+      postaviRucnoA(false);
+      preracunaj();
+      $('#napomena-proracun').textContent = 'Osno rastojanje je vraćeno na idealno.';
+    });
   });
   $('#dugme-podrazumevano').addEventListener('click', function () {
-    postaviRucnoA(true);
-    upisiUnos(P.PODRAZUMEVANO);
-    preracunaj();
-    $('#napomena-proracun').textContent = 'Vraćene su podrazumevane vrednosti.';
+    izmenaSaPonisti('Vraćene su podrazumevane vrednosti.', function () {
+      postaviRucnoA(true);
+      upisiUnos(P.PODRAZUMEVANO);
+      preracunaj();
+      $('#napomena-proracun').textContent = 'Vraćene su podrazumevane vrednosti.';
+    });
   });
   preracunaj();
+  Pokret.klizniIzbori();
+  Pokret.kartice('.gornja-traka, .donja-traka');
 
   (function ucitajSavetnik() {
     var s = citaj('zoran.savetnik', null);
