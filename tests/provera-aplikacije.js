@@ -342,7 +342,18 @@ async function proveriDrive(b) {
   await a.pg.evaluate(function () { location.hash = 'proracun'; }); await cekaj(300);
   await a.pg.fill('#u-z1', '23'); await cekaj(300);
   await a.pg.evaluate(function () { location.hash = 'podesavanja'; }); await cekaj(300);
+  await a.pg.evaluate(function () {
+    window.__drive = [];
+    ['#dugme-drive-povezi', '#dugme-drive-sinh'].forEach(function (s) {
+      var d = document.querySelector(s);
+      new MutationObserver(function () { var t = d.querySelector('.pn-tekst'); window.__drive.push((d.className.match(/pn-[a-z-]+/g) || []).join(' ') + '|' + (t ? t.textContent : '')); }).observe(d, { attributes: true, childList: true, subtree: true, characterData: true });
+    });
+  });
   await a.pg.click('#dugme-drive-povezi'); await cekaj(1500);
+  var tokDrive = await a.pg.evaluate(function () { return window.__drive; });
+  stavka('Drive', 'Napredak (6): „Poveži Google Drive“ radi bez procenta i završi kvačicom „Usklađeno“',
+    tokDrive.some(function (x) { return /pn-bez-procenta/.test(x) && /Sinhronizujem/.test(x); }) && tokDrive.some(function (x) { return /pn-gotovo/.test(x) && /✓ Usklađeno/.test(x); }) && !tokDrive.some(function (x) { return /%/.test(x); }),
+    JSON.stringify(tokDrive).slice(0, 300));
   var st1 = await a.pg.textContent('#drive-stanje');
   var prvo = drive.otpremanja[0] || { podaci: {} };
   stavka('Drive', 'Prvi uređaj: „Poveži“ otvara Google prijavu i šalje podatke na Drive (bez reda poruka i anonimnog ID-a)',
@@ -360,9 +371,9 @@ async function proveriDrive(b) {
   var ponuda = await r.pg.evaluate(function () { var d = document.querySelector('#prozor-drive'); return { otvoren: d.open && d.matches(':modal'), opis: document.querySelector('#drive-kopija-opis').textContent }; });
   await Promise.all([r.pg.waitForNavigation({ timeout: 8000 }).catch(function () {}), r.pg.click('#drive-kopija-ucitaj')]);
   await cekaj(3600);
-  var posle = await r.pg.evaluate(function () { return { z1: document.querySelector('#u-z1').value, tost: document.querySelector('#tost').textContent }; });
-  stavka('Drive', 'Drugi uređaj: posle prijave sam nađe kopiju, ponudi je i „Učitaj kopiju“ prenosi podatke',
-    ponuda.otvoren && /Sačuvana .*z₁ = 24/.test(ponuda.opis) && posle.z1 === '24' && /Učitani su podaci sa Google Drive-a/.test(posle.tost),
+  var posle = await r.pg.evaluate(function () { var t = document.querySelector('#pokret-ponisti'); return { z1: document.querySelector('#u-z1').value, tost: t && !t.hidden ? t.textContent : '' }; });
+  stavka('Drive', 'Drugi uređaj: posle prijave sam nađe kopiju, ponudi je i „Učitaj kopiju“ prenosi podatke (uz „Poništi“)',
+    ponuda.otvoren && /Sačuvana .*z₁ = 24/.test(ponuda.opis) && posle.z1 === '24' && /Učitani su podaci sa Google Drive-a/.test(posle.tost) && /Poništi/.test(posle.tost),
     JSON.stringify({ ponuda: ponuda, posle: posle }));
   // pristup istekao (nova sesija): podsetnik „Sinhronizuj“ pri otvaranju
   await r.pg.evaluate(function () { sessionStorage.clear(); }); await r.pg.reload(); await cekaj(3600);
@@ -371,6 +382,21 @@ async function proveriDrive(b) {
   var posleDodira = await r.pg.evaluate(function () { return { baner: !document.querySelector('#drive-baner').hidden, prijava: window.__googlePrijava, ponuda: document.querySelector('#prozor-drive').open }; });
   stavka('Drive', 'Kad pristup istekne: pri otvaranju podsetnik, jedan dodir „Sinhronizuj“ obnavlja pristup bez nove ponude',
     baner && !posleDodira.baner && posleDodira.prijava === 1 && !posleDodira.ponuda, JSON.stringify({ baner: baner, posleDodira: posleDodira }));
+  // treći uređaj: „Poništi“ posle „Učitaj kopiju“ vraća podatke koji su bili na uređaju
+  var t3 = await uredjaj({ viewport: { width: 1440, height: 900 } });
+  await t3.pg.goto(URL + '#proracun'); await cekaj(3400);
+  await t3.pg.fill('#u-z1', '37'); await cekaj(1500);
+  await t3.pg.evaluate(function () { location.hash = 'podesavanja'; }); await cekaj(300);
+  await t3.pg.click('#dugme-drive-povezi'); await cekaj(1500);
+  await Promise.all([t3.pg.waitForNavigation({ timeout: 8000 }).catch(function () {}), t3.pg.click('#drive-kopija-ucitaj')]);
+  await cekaj(3600);
+  var t3pre = await t3.pg.evaluate(function () { return document.querySelector('#u-z1').value; });
+  await Promise.all([t3.pg.waitForNavigation({ timeout: 8000 }).catch(function () {}), t3.pg.click('#pokret-ponisti .pokret-ponisti-dugme')]);
+  await cekaj(3600);
+  var t3posle = await t3.pg.evaluate(function () { return { z1: document.querySelector('#u-z1').value, unos: localStorage.getItem('zoran.unos') }; });
+  stavka('Drive', 'Poništi (11): posle „Učitaj kopiju“ dugme „Poništi“ vraća podatke koji su bili na uređaju',
+    t3pre === '24' && t3posle.z1 === '37' && /"z1":"?37/.test(t3posle.unos || ''), JSON.stringify({ t3pre: t3pre, t3posle: t3posle }));
+  await t3.ctx.close();
   stavka('Drive', 'Konzola čista tokom povezivanja i sinhronizacije', !konzola.length, konzola.slice(0, 3).join(' | '));
   await a.ctx.close(); await r.ctx.close();
 }
@@ -634,6 +660,165 @@ function proveriStatiku() {
   }
 }
 
+// ---------------- pokreti (Cookbook ui-motion-standards): krajnje stanje, i još jednom uz „smanji pokrete“ ----------------
+function napraviProbniSldprt(brojBlokova) {
+  var zlib = require('zlib');
+  var delovi = [Buffer.from('ZORAN probni deo ')];
+  for (var i = 0; i < brojBlokova; i++) {
+    var ime = Buffer.from('blok' + i);
+    var podaci = zlib.deflateRawSync(Buffer.from('Probni sadrzaj bloka ' + i + ' '.repeat(200)));
+    var h = Buffer.alloc(26);
+    h[0] = 0x14; h[2] = 0x06; h[4] = 0x08;
+    h.writeUInt32LE(podaci.length, 14); h.writeUInt32LE(400, 18); h.writeUInt16LE(ime.length, 22); h.writeUInt16LE(0, 24);
+    delovi.push(h, ime, podaci);
+  }
+  return Buffer.concat(delovi);
+}
+function blizu(a, b) { return a && b && Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2 && Math.abs(a.w - b.w) < 2; }
+async function proveriPokrete(b, mirno) {
+  var G = 'Izgled', uz = mirno ? ' — uz „smanji pokrete“' : '';
+  var ctx = await b.newContext(Object.assign({}, devices['iPhone 13'], { reducedMotion: mirno ? 'reduce' : 'no-preference' }));
+  var pg = await ctx.newPage();
+  var konzola = [];
+  pg.on('console', function (m) { if (m.type() === 'error' || m.type() === 'warning') konzola.push(m.type() + ': ' + m.text()); });
+  pg.on('pageerror', function (e) { konzola.push('pageerror: ' + e.message); });
+  await pg.goto(URL + '#proracun'); await cekaj(3400);
+  function oznaka(sel) {
+    return pg.evaluate(function (s) {
+      var g = document.querySelector(s); if (!g) return null;
+      var m = g.querySelector('.pokret-oznaka'), c = g.querySelector('input:checked');
+      if (!m || !c) return null;
+      var a = m.getBoundingClientRect(), t = c.nextElementSibling.getBoundingClientRect();
+      return { m: { x: a.left, y: a.top, w: a.width }, c: { x: t.left, y: t.top, w: t.width }, op: getComputedStyle(m).opacity, tr: getComputedStyle(m).transitionDuration };
+    }, sel);
+  }
+  var R = '.izbor-raspodele .prekidac';
+  // 4 · klizni izbor: oznaka stoji iznad izabrane opcije (mišem/prstom i strelicom)
+  await pg.click('label:has(input[name="raspodela"][value="x1"])'); await cekaj(500);
+  var o1 = await oznaka(R);
+  await pg.focus('input[name="raspodela"][value="x1"]'); await pg.keyboard.press('ArrowRight'); await cekaj(500);
+  var o2 = await oznaka(R);
+  var izabrano = await pg.evaluate(function () { return document.querySelector('input[name="raspodela"]:checked').value; });
+  stavka(G, 'Klizni izbor (4): oznaka je iznad izabrane opcije, i posle strelice na tastaturi' + uz,
+    o1 && blizu(o1.m, o1.c) && o1.op === '1' && o2 && blizu(o2.m, o2.c) && izabrano !== 'x1' && (!mirno || /^0s/.test(o1.tr)),
+    JSON.stringify({ o1: o1, o2: o2, izabrano: izabrano }));
+  await pg.click('label:has(input[name="raspodela"][value="din"])'); await cekaj(1100);
+  // 4 · kartice: linija ispod aktivne kartice
+  await pg.click('.donja-traka [data-idi="tablica"]'); await cekaj(500);
+  var kart = await pg.evaluate(function () {
+    var n = document.querySelector('.donja-traka'), m = n.querySelector('.pokret-traka'), s = n.querySelector('[aria-current="page"] span');
+    var a = m.getBoundingClientRect(), t = s.getBoundingClientRect();
+    return { m: { x: a.left, y: a.top + 2, w: a.width }, c: { x: t.left, y: t.bottom, w: t.width }, op: getComputedStyle(m).opacity };
+  });
+  stavka(G, 'Kartice (4): linija klizi ispod aktivne kartice u donjoj traci' + uz, blizu(kart.m, kart.c) && kart.op === '1', JSON.stringify(kart));
+  await pg.click('.donja-traka [data-idi="proracun"]'); await cekaj(400);
+
+  // 13 · broj se odbrojava samo posle izmene jednim dodirom; čitač ekrana odmah dobija konačnu vrednost
+  var celija = '#tablica-pomeranje .red:nth-child(2) .vrednost';
+  await pg.click('label:has(input[name="raspodela"][value="klizanje"])'); await cekaj(60);
+  var tokom = await pg.evaluate(function (s) { var e = document.querySelector(s); var sr = e.querySelector('.sr-only'); return { rola: e.classList.contains('pokret-rola'), sr: sr ? sr.textContent : e.textContent }; }, celija);
+  await cekaj(1100);
+  var kraj = await pg.evaluate(function (s) { var e = document.querySelector(s); return { rola: e.classList.contains('pokret-rola'), tekst: e.textContent, deca: e.children.length }; }, celija);
+  await pg.fill('#u-z1', '31'); await cekaj(60);
+  var kucanje = await pg.evaluate(function () { return document.querySelectorAll('.pokret-rola').length; });
+  stavka(G, 'Brojevi (13): x₁ se odbrojava posle promene raspodele, završi tačno na novoj vrednosti, a dok se kuca ne odbrojava' + uz,
+    (mirno ? !tokom.rola : tokom.rola) && tokom.sr === kraj.tekst && !kraj.rola && kraj.deca === 0 && kucanje === 0,
+    JSON.stringify({ tokom: tokom, kraj: kraj, kucanje: kucanje }));
+  await pg.click('label:has(input[name="raspodela"][value="din"])'); await cekaj(1100);
+
+  // 12 · tresenje: samo kad se greška tek pojavi pri izlasku iz polja
+  await pg.fill('#u-z1', 'abc'); var tresPreIzlaska = await pg.evaluate(function () { return document.querySelector('#u-z1').classList.contains('pokret-tresi'); });
+  await pg.press('#u-z1', 'Tab'); await cekaj(150);
+  var tres1 = await pg.evaluate(function () { var e = document.querySelector('#u-z1'); return { tresi: e.classList.contains('pokret-tresi'), greska: e.getAttribute('aria-invalid') }; });
+  await cekaj(600);
+  await pg.fill('#u-z1', 'abd'); await pg.press('#u-z1', 'Tab'); await cekaj(150);
+  var tres2 = await pg.evaluate(function () { return document.querySelector('#u-z1').classList.contains('pokret-tresi'); });
+  stavka(G, 'Tresenje (12): polje se trese kad greška tek nastane pri izlasku, ne dok se kuca i ne ponovo za istu grešku' + uz,
+    !tresPreIzlaska && tres1.greska === 'true' && (mirno ? !tres1.tresi : tres1.tresi) && !tres2, JSON.stringify({ tres1: tres1, tres2: tres2 }));
+
+  // 11 · poništi: „Vrati podrazumevano“
+  await pg.fill('#u-z1', '30'); await cekaj(300);
+  await pg.click('#dugme-podrazumevano'); await cekaj(450);
+  var p1 = await pg.evaluate(function () { var t = document.querySelector('#pokret-ponisti'); return { z1: document.querySelector('#u-z1').value, vidljiva: !!t && !t.hidden && t.getBoundingClientRect().height > 0, tekst: t ? t.textContent : '' }; });
+  await pg.click('#pokret-ponisti .pokret-ponisti-dugme'); await cekaj(450);
+  var p2 = await pg.evaluate(function () { var t = document.querySelector('#pokret-ponisti'); return { z1: document.querySelector('#u-z1').value, skrivena: t.hidden }; });
+  stavka(G, 'Poništi (11): „Vrati podrazumevano“ menja odmah, a „Poništi“ vraća prethodni unos' + uz,
+    p1.vidljiva && p1.z1 !== '30' && /podrazumevane/.test(p1.tekst) && p2.z1 === '30' && p2.skrivena, JSON.stringify({ p1: p1, p2: p2 }));
+
+  // 6 · samo kvačica za „Sačuvaj kao varijantu“; 11 · brisanje varijante sa „Poništi“ tastaturom
+  await pg.evaluate(function () { localStorage.removeItem('zoran.varijante'); location.hash = 'tablica'; }); await cekaj(400);
+  await pg.click('#dugme-sacuvaj-varijantu'); await cekaj(100);
+  var kvac = await pg.evaluate(function () { var d = document.querySelector('#dugme-sacuvaj-varijantu'); return { gotovo: d.classList.contains('pn-gotovo'), tekst: d.textContent.trim() }; });
+  await cekaj(1800);
+  var kvacPosle = await pg.evaluate(function () { var d = document.querySelector('#dugme-sacuvaj-varijantu'); return { gotovo: d.classList.contains('pn-gotovo'), tekst: d.textContent.trim() }; });
+  stavka(G, '„Sačuvaj kao varijantu“: kratka kvačica, pa se natpis vraća' + uz, kvac.gotovo && /^✓ Sačuvana Varijanta 1/.test(kvac.tekst) && !kvacPosle.gotovo && kvacPosle.tekst === 'Sačuvaj kao varijantu', JSON.stringify({ kvac: kvac, kvacPosle: kvacPosle }));
+  await pg.click('[aria-label="Obriši Varijanta 1"]'); await cekaj(300);
+  var v1 = await pg.evaluate(function () { return JSON.parse(localStorage.getItem('zoran.varijante') || '[]').length; });
+  await pg.focus('#pokret-ponisti .pokret-ponisti-dugme'); await pg.keyboard.press('Enter'); await cekaj(300);
+  var v2 = await pg.evaluate(function () { return { n: JSON.parse(localStorage.getItem('zoran.varijante') || '[]').length, red: !!document.querySelector('[aria-label="Obriši Varijanta 1"]') }; });
+  stavka(G, 'Poništi (11): obrisana varijanta se vraća dugmetom „Poništi“ sa tastature' + uz, v1 === 0 && v2.n === 1 && v2.red, JSON.stringify({ v1: v1, v2: v2 }));
+  // traka sama nestane posle 7 s, a brisanje ostaje
+  await pg.click('[aria-label="Obriši Varijanta 1"]'); await cekaj(7500);
+  var istek = await pg.evaluate(function () { return { skrivena: document.querySelector('#pokret-ponisti').hidden, n: JSON.parse(localStorage.getItem('zoran.varijante') || '[]').length }; });
+  stavka(G, 'Poništi (11): traka nestaje posle 7 s i brisanje ostaje' + uz, istek.skrivena && istek.n === 0, JSON.stringify(istek));
+
+  // 11 · link sa proračunom: „Vrati moj unos“
+  await pg.evaluate(function () { location.hash = 'proracun'; }); await cekaj(300);
+  await pg.fill('#u-z1', '33'); await cekaj(1500);
+  await pg.goto(URL + '?z1=40&z2=40&mn=2.5&beta=0&alfaN=20&b=40&a=101#proracun'); await cekaj(3600);
+  var l1 = await pg.evaluate(function () { var t = document.querySelector('#pokret-ponisti'); return { z1: document.querySelector('#u-z1').value, tekst: t && !t.hidden ? t.textContent : '' }; });
+  await pg.click('#pokret-ponisti .pokret-ponisti-dugme'); await cekaj(300);
+  var l2 = await pg.evaluate(function () { return document.querySelector('#u-z1').value; });
+  stavka(G, 'Poništi (11): posle otvaranja deljenog linka „Vrati moj unos“ vraća sopstveni unos' + uz,
+    l1.z1 === '40' && /proračun iz linka/.test(l1.tekst) && /Vrati moj unos/.test(l1.tekst) && l2 === '33', JSON.stringify({ l1: l1, l2: l2 }));
+
+  // 6 · stvaran procenat pri čitanju .SLDPRT
+  await pg.evaluate(function () {
+    location.hash = 'uvoz';
+    var l = document.querySelector('.izbor-fajla'); window.__natpisi = [];
+    new MutationObserver(function (z) { z.forEach(function (r) { if (r.oldValue) window.__natpisi.push(r.oldValue); }); }).observe(l, { attributes: true, attributeFilter: ['aria-label'], attributeOldValue: true });
+  }); await cekaj(300);
+  await pg.setInputFiles('#uvoz-fajl', { name: 'proba.sldprt', mimeType: 'application/octet-stream', buffer: napraviProbniSldprt(6) });
+  await cekaj(800);
+  var uv1 = await pg.evaluate(function () { var l = document.querySelector('.izbor-fajla'); return { natpisi: window.__natpisi.concat([l.getAttribute('aria-label')]), tekst: l.querySelector('.pn-tekst').textContent }; });
+  await cekaj(1800);
+  var uv2 = await pg.evaluate(function () { var l = document.querySelector('.izbor-fajla'); return { tekst: l.querySelector('.pn-tekst').textContent, zauzeto: l.getAttribute('aria-busy'), ulaz: !!l.querySelector('#uvoz-fajl'), stanje: document.querySelector('#uvoz-stanje').textContent }; });
+  stavka(G, 'Napredak (6): čitanje .SLDPRT pokazuje stvaran procenat (blokovi), pa kvačicu, pa se natpis vraća' + uz,
+    uv1.natpisi.some(function (n) { return /^Čitam, \d+ %$/.test(n); }) && uv1.natpisi.indexOf('Čitam, 100 %') >= 0 && /^✓ Pročitano/.test(uv1.tekst) &&
+    uv2.tekst === 'Izaberi .SLDPRT fajl' && !uv2.zauzeto && uv2.ulaz && /proba\.sldprt/.test(uv2.stanje), JSON.stringify({ uv1: uv1, uv2: uv2 }));
+
+  // 6 · „Proveri novu verziju“: bez procenta, završava kvačicom
+  await pg.waitForFunction(function () { return navigator.serviceWorker.controller; }, null, { timeout: 15000 }).catch(function () {});
+  await pg.evaluate(function () {
+    location.hash = 'podesavanja';
+    var d = document.querySelector('#dugme-proveri'); window.__provera = [];
+    new MutationObserver(function () { var t = d.querySelector('.pn-tekst'); window.__provera.push((d.className.match(/pn-[a-z-]+/g) || []).join(' ') + '|' + (t ? t.textContent : d.textContent)); }).observe(d, { attributes: true, childList: true, subtree: true, characterData: true });
+  }); await cekaj(300);
+  await pg.click('#dugme-proveri'); await cekaj(3500);
+  var pv = await pg.evaluate(function () { return { tok: window.__provera, kraj: document.querySelector('#dugme-proveri').textContent.trim() }; });
+  stavka(G, 'Napredak (6): „Proveri novu verziju“ radi bez procenta i završi kvačicom' + uz,
+    pv.tok.some(function (s) { return /pn-bez-procenta/.test(s) && /Proveravam/.test(s); }) && pv.tok.some(function (s) { return /pn-gotovo/.test(s) && /✓/.test(s); }) &&
+    !pv.tok.some(function (s) { return /%/.test(s); }) && pv.kraj === 'Proveri novu verziju', JSON.stringify(pv).slice(0, 400));
+
+  // 2 · drži za potvrdu: kratko držanje ne radi ništa, puno (1,2 s) obriše keš i ponovo učitava; nema pitanja „Da li si siguran?“
+  await pg.evaluate(function () { window.__oznaka = 1; });
+  var bezPitanja = await pg.evaluate(function () { return !document.querySelector('#potvrda-brisanja, #dugme-obrisi-da'); });
+  var box = await pg.locator('#dugme-obrisi').boundingBox();
+  await pg.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await pg.mouse.down(); await cekaj(500); await pg.mouse.up(); await cekaj(300);
+  await pg.focus('#dugme-obrisi'); await pg.keyboard.down(' '); await cekaj(400); await pg.keyboard.up(' '); await cekaj(300);
+  await pg.keyboard.press('Enter'); await cekaj(300);
+  var kratko = await pg.evaluate(function () { var d = document.querySelector('#dugme-obrisi'); return { oznaka: window.__oznaka, potvrdjeno: d.classList.contains('potvrdjeno'), drzi: d.classList.contains('drzi') }; });
+  await pg.focus('#dugme-obrisi'); await pg.keyboard.down(' ');
+  await Promise.all([pg.waitForNavigation({ timeout: 6000 }).catch(function () {}), cekaj(1500)]);
+  await pg.keyboard.up(' ').catch(function () {});
+  await cekaj(3500);
+  var dugo = await pg.evaluate(function () { return { oznaka: window.__oznaka }; });
+  stavka(G, 'Drži za potvrdu (2): kratko držanje i običan pritisak ne brišu ništa, držanje 1,2 s razmakom obriše keš i ponovo učita' + uz,
+    bezPitanja && kratko.oznaka === 1 && !kratko.potvrdjeno && !kratko.drzi && dugo.oznaka === undefined, JSON.stringify({ bezPitanja: bezPitanja, kratko: kratko, dugo: dugo }));
+  stavka(G, 'Konzola čista tokom pokreta' + uz, !konzola.length, konzola.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
 (async function () {
   proveriStatiku();
   await new Promise(function (r) { server.listen(PORT, '127.0.0.1', r); });
@@ -652,6 +837,8 @@ function proveriStatiku() {
     await proveriPoruku(b);
     await proveriAnketu(b);
     await proveriDrive(b);
+    await proveriPokrete(b, false);
+    await proveriPokrete(b, true);
   } catch (e) {
     stavka('Greška', 'Provera je prekinuta', false, e.message.split('\n')[0]);
   } finally {

@@ -536,7 +536,7 @@
     if (!blokovi.length) beleske.push('Nisu pronađeni komprimovani blokovi poznatog oblika.');
     else beleske.push('Pronađeno komprimovanih blokova: ' + blokovi.length + '.');
 
-    var raspakovano = 0;
+    var raspakovano = 0, gotovihBlokova = 0;
     var xmlSvojstva = {}, kote = {};
     var lanac = Promise.resolve();
     blokovi.forEach(function (bl) {
@@ -562,7 +562,10 @@
             pretraziTekst(utf16Tekst(out, 4 * 1024 * 1024), 'tekst u komprimovanom ' + izvor, rezultat);
             pretraziTekst(latin1(out, 4 * 1024 * 1024), 'tekst u komprimovanom ' + izvor, rezultat);
           }
-        }, function () { /* blok nije deflate — preskoči */ });
+        }, function () { /* blok nije deflate — preskoči */ }).then(function () {
+          gotovihBlokova++;
+          if (typeof opt.napredak === 'function') { try { opt.napredak(gotovihBlokova, blokovi.length); } catch (e) { /* prikaz napretka nije bitan za čitanje */ } }
+        });
       });
     });
     return lanac.then(function () {
