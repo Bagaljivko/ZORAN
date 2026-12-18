@@ -93,11 +93,20 @@ Budi pažljiv: cilj je da se **ništa ne pokvari**. Ne menjaj ono što nije deo 
 ## Cookbook (my reusable recipes and house rules)
 
 Cookbook: github.com/Bagaljivko/Cookbook. Follow its PRINCIPLES.md and every file in its rules/ folder.
-Cookbook last read: 2026-12-16 · origin-and-daily-cap-guard
+Cookbook last read: 2026-12-18 · CLAUDE-SNIPPET
 
 - Every session, also after compaction: follow me/CLAUDE.md (who I am and how I work, ~35 lines). Open the other
   me/ files only when its table says so.
-- First time: read INDEX.md, PRINCIPLES.md and every rules/ file, then set "Cookbook last read" to the newest
+- Every session, first, also after compaction: Ponytail on `ultra` (owner's rule). If the session-start message
+  doesn't say "PONYTAIL MODE ACTIVE — level: ultra", run the `ponytail:ponytail` skill with `ultra`. Not installed:
+  add the Ponytail lines from the Cookbook's starter/claude-settings.json to .claude/settings.json, run
+  `claude plugin marketplace add DietrichGebert/ponytail` and `claude plugin install ponytail@ponytail --scope project`,
+  then the skill. Our test rules stay above it: less code never means a skipped or weakened test.
+- Every session: rules/think-before-coding.md. Don't guess (two readings: show both), change only what the task
+  needs, prove it with a check. Grill me (question rounds, each with a recommended answer) before the first code
+  of a new project and before any bigger change; small fixes skip it.
+
+- First time: read PRINCIPLES.md and every rules/ file (search INDEX.md when needed, don't read it whole), then set "Cookbook last read" to the newest
   CHANGELOG.md entry (date · name).
 - Session start and after compaction: read only the CHANGELOG.md entries above that one. Open only the files they
   name that matter for this project, then update the line. If one names an agent this project has a copy of in
@@ -112,7 +121,8 @@ Cookbook last read: 2026-12-16 · origin-and-daily-cap-guard
 - A piece shaped your work: add one line to usage.md (date · project · path · helped | partly | failed | not needed).
 - End of every session: ask "did we learn anything worth keeping?" (about the work, and about me for me/), tell me in one line what you're sending, and give
   it back in the same session (TEMPLATE.md; INDEX.md and CHANGELOG.md lines; agents/cookbook-keeper.md; commit to
-  main; no secrets or personal data; update a piece rather than duplicate it):
+  main, or if a hook or rule blocks main, push a claude/ branch and merge it through a PR; no secrets or personal data;
+  update a piece rather than duplicate it):
   - It works: code to snippets/ (our own code only), how-to to recipes/, lessons to learnings/; remove your
     wanted.md line. A good idea for later is one line in ideas.md.
   - A piece you used: add a line to its "## Field notes" (date · project · worked | partly | failed: what happened;
