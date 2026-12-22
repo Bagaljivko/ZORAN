@@ -1,6 +1,13 @@
+---
+name: design-reviewer
+description: Checks a mockup or screen against the app's tokens, components and the calm rule, so new screens match the rest of ZORAN. Read-only.
+tools: Read, Grep, Glob, Bash
+model: sonnet
+---
+
 # Design reviewer agent (consistency, mockup feedback)
 
-> **Type:** agent · **Status:** proven · **Stack:** any · **Came from:** TOMA (`.claude/agents/toma-designer.md`), MARLI (`.claude/agents/marli-dizajn.md`, mockup-feedback trial), ECC (`skills/make-interfaces-feel-better/SKILL.md`, `skills/frontend-design-direction/SKILL.md`, `skills/design-system/SKILL.md`, v2.2.3, MIT) · **Date:** 2026-12-04 · **Last updated:** 2026-12-16 (4)
+> **Type:** agent · **Status:** proven · **Stack:** any · **Came from:** TOMA (`.claude/agents/toma-designer.md`), MARLI (`.claude/agents/marli-dizajn.md`, mockup-feedback trial), ECC (`skills/make-interfaces-feel-better/SKILL.md`, `skills/frontend-design-direction/SKILL.md`, `skills/design-system/SKILL.md`, v2.2.3, MIT) · **Date:** 2026-12-04 · **Last updated:** 2026-12-22 (4)
 
 **In short:** Checks a mockup or screen against the token system, the components and the calm rule, so new screens match the rest of the app.
 
@@ -68,12 +75,16 @@ component/token to use instead, severity. Concrete fixes (selector / component),
 Add these lines to the agent's "Check:" list when the app has had a polish pass or before a release:
 ```markdown
 - Polish: changing numbers use tabular-nums; headings and short titles text-wrap: balance; nested rounded shapes
-  have outer radius = inner radius + padding; icons look centred; small icon buttons keep a 44 px hit area;
+  share a corner centre (inner = outer − border − padding, never below half the outer; own radius when far apart); icons look centred; small icon buttons keep a 44 px hit area;
   no `transition: all` or `will-change: all`; exit animations shorter than enter (recipes/motion-and-polish-in-plain-css.md).
+- Craft: spacing from one scale, tighter inside groups than between; dark mode without pure black, lighter raised
+  surfaces, softer colours; edges aligned, numbers right-aligned; ≤ ~4 text sizes and 2 weights; one icon family.
 - States beyond the usual four: partial data and no permission each have a designed screen with a safe next step.
 - Layout stability: toolbars, counters, tiles and grids keep their size when labels get longer or a hover/press
   state appears; long text wraps instead of overflowing, at phone and desktop width.
 - No cards inside cards; the UI does not describe its own features in text.
+- UX basics from agents/ux-lead.md (main button spot, labels above fields, selected states, destructive apart,
+  empty states teach, disabled buttons explain): check what a single screen shows.
 ```
 
 ## Gotchas
@@ -87,6 +98,7 @@ Add these lines to the agent's "Check:" list when the app has had a polish pass 
 - None yet.
 
 ## History
+- 2026-12-22 — UX basics check line, pointing to ux-lead (owner-approved).
 - 2026-12-04 — created from TOMA and MARLI.
 - 2026-12-04 — added clean-simple-easy, cross-screen consistency, words and screenshot checks (TOMA CRM mockup rounds).
 - 2026-12-04 — added design-plan, generic-look, boldness-in-one-place and self-critique checks.

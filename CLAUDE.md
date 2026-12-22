@@ -37,6 +37,7 @@ Budi pažljiv: cilj je da se **ništa ne pokvari**. Ne menjaj ono što nije deo 
 - `tests/povratne.test.js` — testovi za „Pošalji utisak“ i Apps Script (`node tests/povratne.test.js`, bez pravog slanja).
 - `tests/provera-aplikacije.js` — automatska provera celog spiska (uređaji, konzola, offline, ažuriranje, localStorage, keš, verzije, putanje). Koristi Playwright/Chromium iz okruženja; sama podiže server na `/ZORAN/` i ne menja fajlove. Izlaz 0 = sve prolazi.
 - `tools/` — SolidWorks makro i uputstvo.
+- `docs/HANDOFF.md` — prvo što čitaju drugi programeri i njihov Claude (štednja minuta i kredita, pokazivači na Cookbook).
 - `.github/workflows/provera.yml` — GitHub sam pokreće obe provere na svakom PR-u i posle spajanja u `main`. `.github/pull_request_template.md` — šablon opisa PR-a sa spiskom.
 
 ## Pre svake izmene
@@ -93,7 +94,7 @@ Budi pažljiv: cilj je da se **ništa ne pokvari**. Ne menjaj ono što nije deo 
 ## Cookbook (my reusable recipes and house rules)
 
 Cookbook: github.com/Bagaljivko/Cookbook. Follow its PRINCIPLES.md and every file in its rules/ folder.
-Cookbook last read: 2026-12-18 · CLAUDE-SNIPPET
+Cookbook last read: 2026-12-22 · spend-fewer-github-minutes
 
 - Every session, also after compaction: follow me/CLAUDE.md (who I am and how I work, ~35 lines). Open the other
   me/ files only when its table says so.
@@ -119,7 +120,10 @@ Cookbook last read: 2026-12-18 · CLAUDE-SNIPPET
 - Agents: the Cookbook's agents/ holds the one master copy. Copy it into .claude/agents/ unchanged; improve the
   master in the Cookbook, never a private copy.
 - A piece shaped your work: add one line to usage.md (date · project · path · helped | partly | failed | not needed).
-- End of every session: ask "did we learn anything worth keeping?" (about the work, and about me for me/), tell me in one line what you're sending, and give
+- End of every session: ask "did we learn anything worth keeping?" (about the work, and about me for me/), tell me in one line what you're sending.
+  You decide what to send and write each lesson or fix as a short exact line; a subagent on the cheapest model (Agent
+  tool, model `haiku`) does the Cookbook writing. Anything it can't place cleanly (new piece, rewrite, check.mjs
+  fails): one line in the Cookbook's inbox.md (date · project · lesson); the librarian sorts it. It gives
   it back in the same session (TEMPLATE.md; INDEX.md and CHANGELOG.md lines; agents/cookbook-keeper.md; commit to
   main, or if a hook or rule blocks main, push a claude/ branch and merge it through a PR; no secrets or personal data;
   update a piece rather than duplicate it):

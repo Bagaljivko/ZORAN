@@ -1,5 +1,7 @@
 # ZORAN — automatska provera (isti spisak kao u CLAUDE.md).
-# Pokreće se na svakom PR-u ka main i posle svakog spajanja u main.
+# Pokreće se na svakom PR-u ka main i posle spajanja u main (osim kad su menjani samo tekstovi .md).
+# Štednja minuta: Cookbook recipes/spend-fewer-github-minutes.md. Repo je javan, pa su minuti besplatni;
+# PR provera ostaje jer je CLAUDE.md traži pre spajanja. Ceo spisak se uvek pokreće i lokalno pre push-a.
 name: Provera
 
 on:
@@ -7,7 +9,13 @@ on:
     branches: [main]
   push:
     branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**']
   workflow_dispatch:
+
+# novi push otkazuje stariju, zastarelu proveru iste grane (nema deploy-a u ovom poslu)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
