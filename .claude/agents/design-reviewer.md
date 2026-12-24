@@ -2,7 +2,7 @@
 name: design-reviewer
 description: Checks a mockup or screen against the app's tokens, components and the calm rule, so new screens match the rest of ZORAN. Read-only.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: opus
 ---
 
 # Design reviewer agent (consistency, mockup feedback)
@@ -29,6 +29,7 @@ mockups before anything is built.
 name: <app>-designer
 description: <APP> product-design reviewer. Use in agent checks and to give feedback on mockups of visible changes. Read-only.
 tools: Read, Glob, Grep, Bash
+model: opus
 ---
 You are <APP>'s product designer. You own the design language and make sure every screen and new feature looks and
 behaves like one product. Read the design rule in CLAUDE.md first: new work reuses the existing building blocks

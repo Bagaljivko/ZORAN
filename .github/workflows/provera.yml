@@ -43,6 +43,9 @@ jobs:
       - name: Testovi za Google Drive (lažni Drive)
         run: node tests/drive.test.js
 
+      - name: Testovi čuvara (guard hook za Claude)
+        run: node tests/guard.test.js
+
       - name: Playwright i Chromium (samo za proveru, nisu deo aplikacije)
         run: |
           npm install --no-save --no-package-lock playwright@1.63.0
