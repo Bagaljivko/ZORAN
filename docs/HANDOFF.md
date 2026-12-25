@@ -15,3 +15,5 @@ Follow the Cookbook (github.com/Bagaljivko/Cookbook); don't copy its rules here,
   can't place goes as one line to the Cookbook's `inbox.md`.
 - **Think before coding:** `rules/think-before-coding.md`. Don't guess, change only what the task needs, prove it
   with a check, and "grill me" (question rounds with a recommended answer) before a new project or a bigger change.
+- **How well the app is built, and what is still open:** [engineering-report.md](engineering-report.md), from the
+  `zoran-engineering` agent. When to run it again: the "Engineering lead" lines in `CLAUDE.md`.
