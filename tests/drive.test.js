@@ -95,11 +95,11 @@ test('na Drive idu proračun, varijante i podešavanja — ne i red poruka, anon
   tacno('zoran.unos' in s.podaci && 'zoran.varijante' in s.podaci && 'zoran.podesavanja' in s.podaci);
   ['zoran.povratne-red', 'zoran.povratne-id', 'zoran.koriscenje', 'zoran.drive', 'zoran.verzija'].forEach(function (k) { tacno(!(k in s.podaci), k + ' ne sme na Drive'); });
 });
-test('primena kopije zamenjuje sinhronizovane ključe i ne dira ostale', function () {
+test('primena kopije zamenjuje ključe koji su u njoj i ne dira ostale', function () {
   var sklad = memorija({ 'zoran.unos': 'staro', 'zoran.sile': '"500"', 'zoran.povratne-id': '"moj-id"' });
   D.primeni(sklad, { app: 'ZORAN', format: 1, podaci: { 'zoran.unos': 'novo' } });
   jednako(sklad.getItem('zoran.unos'), 'novo');
-  jednako(sklad.getItem('zoran.sile'), null, 'ključ kog nema u kopiji se briše:');
+  jednako(sklad.getItem('zoran.sile'), '"500"', 'ključ kog nema u kopiji ostaje:');
   jednako(sklad.getItem('zoran.povratne-id'), '"moj-id"', 'nesinhronizovani ključ ostaje:');
 });
 test('opis kopije za ponudu: vreme, uređaj, broj varijanti i poslednji par', function () {
@@ -196,6 +196,19 @@ test('izmena na telefonu → računar je posle „Sinhronizuj“ preuzme bez pit
     return sinh(racunar, drive);
   }).then(function (r) {
     jednako(r.rezultat, 'preuzeto'); jednako(racunar.getItem('zoran.sile'), '"750"');
+  });
+});
+test('kopija sa starije verzije ne briše podatke za koje ta verzija ne zna', function () {
+  var drive = lazniDrive(), nov = memorija(Object.assign(podaciTelefona(), { 'zoran.crtez': '"tablica"', 'zoran.cvrstoca': '"cvrstoca"' }));
+  povezi(nov);
+  return sinh(nov, drive).then(function () {
+    var kopija = JSON.parse(drive.fajlovi.f1.sadrzaj);
+    delete kopija.podaci['zoran.crtez']; delete kopija.podaci['zoran.cvrstoca']; kopija.podaci['zoran.sile'] = '"750"';
+    drive.fajlovi.f1 = { sadrzaj: JSON.stringify(kopija), vreme: '2026-11-10T10:00:00Z' };
+    return sinh(nov, drive);
+  }).then(function (r) {
+    jednako(r.rezultat, 'preuzeto'); jednako(nov.getItem('zoran.sile'), '"750"');
+    jednako(nov.getItem('zoran.crtez'), '"tablica"'); jednako(nov.getItem('zoran.cvrstoca'), '"cvrstoca"');
   });
 });
 test('kad nema izmena ni na jednoj strani, ništa se ne šalje', function () {

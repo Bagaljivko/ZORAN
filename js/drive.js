@@ -51,12 +51,11 @@
   function ispravanSnimak(s) {
     return !!(s && typeof s === 'object' && s.app === 'ZORAN' && s.format === 1 && s.podaci && typeof s.podaci === 'object');
   }
-  /** Upisuje snimak sa Drive-a u lokalno skladište (ključ koga nema u snimku briše se i lokalno). */
+  /** Upisuje snimak sa Drive-a u lokalno skladište (ključ koga nema u snimku ostaje: starija verzija ne zna za njega). */
   function primeni(sklad, s) {
     SINHRONIZUJ.forEach(function (k) {
       try {
         if (Object.prototype.hasOwnProperty.call(s.podaci, k) && typeof s.podaci[k] === 'string') sklad.setItem(k, s.podaci[k]);
-        else sklad.removeItem(k);
       } catch (e) { /* privatni režim */ }
     });
   }
