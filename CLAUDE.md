@@ -38,6 +38,7 @@ Budi pažljiv: cilj je da se **ništa ne pokvari**. Ne menjaj ono što nije deo 
 - `tests/provera-aplikacije.js` — automatska provera celog spiska (uređaji, konzola, offline, ažuriranje, localStorage, keš, verzije, putanje). Koristi Playwright/Chromium iz okruženja; sama podiže server na `/ZORAN/` i ne menja fajlove. Izlaz 0 = sve prolazi.
 - `tools/` — SolidWorks makro i uputstvo.
 - `.claude/hooks/guard.mjs` — čuvar: blokira commit/push na `main`, force push, `--no-verify`, `.env` i push dok brzi testovi padaju; pita pre bacanja rada i izmene samih provera. Test: `node tests/guard.test.js`.
+- `docs/engineering-report.md` — poslednji izveštaj agenta `zoran-engineering` (šta je dobro, šta je otvoreno).
 - `docs/HANDOFF.md` — prvo što čitaju drugi programeri i njihov Claude (štednja minuta i kredita, pokazivači na Cookbook).
 - `.github/workflows/provera.yml` — GitHub sam pokreće obe provere na svakom PR-u i posle spajanja u `main`. `.github/pull_request_template.md` — šablon opisa PR-a sa spiskom.
 
@@ -95,7 +96,7 @@ Budi pažljiv: cilj je da se **ništa ne pokvari**. Ne menjaj ono što nije deo 
 ## Cookbook (my reusable recipes and house rules)
 
 Cookbook: github.com/Bagaljivko/Cookbook. Follow its PRINCIPLES.md and every file in its rules/ folder.
-Cookbook last read: 2026-12-24 · claude-code-guard-hooks
+Cookbook last read: 2026-12-25 · drive-single-file-backup
 
 - Every session, also after compaction: follow me/CLAUDE.md (who I am and how I work, ~35 lines). Open the other
   me/ files only when its table says so.
@@ -111,6 +112,10 @@ Cookbook last read: 2026-12-24 · claude-code-guard-hooks
   shared main installs the Cookbook's recipes/claude-code-guard-hooks.md now (no force push, no secrets, no live
   database reset, ask before work is thrown away), plus a push guard that runs its own checks if it has a check
   script. Small apps without live data skip it. Test the guard once; if hooks don't run there, say so.
+- Engineering lead (owner's standard, every app): copy the Cookbook's agents/engineering-lead.md into .claude/agents/
+  and run it the way that file says, facts script first: once now if there is no docs/engineering-report.md, before
+  merging a bigger change (data, sync, migration, sign-in, money, new service, multi-session), and before a launch.
+  Small fixes skip it. This is the owner's standing OK for those runs.
 - Websites (landing pages, marketing sites; not app screens): always build with a design skill, MotionSites Web
   Builder first (owner's standing OK). Install, scan and media rules: the Cookbook's recipes/web-design-ideas.md.
 

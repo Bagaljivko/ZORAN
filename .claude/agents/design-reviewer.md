@@ -7,7 +7,7 @@ model: opus
 
 # Design reviewer agent (consistency, mockup feedback)
 
-> **Type:** agent · **Status:** proven · **Stack:** any · **Came from:** TOMA (`.claude/agents/toma-designer.md`), MARLI (`.claude/agents/marli-dizajn.md`, mockup-feedback trial), ECC (`skills/make-interfaces-feel-better/SKILL.md`, `skills/frontend-design-direction/SKILL.md`, `skills/design-system/SKILL.md`, v2.2.3, MIT) · **Date:** 2026-12-04 · **Last updated:** 2026-12-22 (4)
+> **Type:** agent · **Status:** proven · **Stack:** any · **Came from:** TOMA (`.claude/agents/toma-designer.md`), MARLI (`.claude/agents/marli-dizajn.md`, mockup-feedback trial), ECC (`skills/make-interfaces-feel-better/SKILL.md`, `skills/frontend-design-direction/SKILL.md`, `skills/design-system/SKILL.md`, v2.2.3, MIT) · **Date:** 2026-12-04 · **Last updated:** 2026-12-25
 
 **In short:** Checks a mockup or screen against the token system, the components and the calm rule, so new screens match the rest of the app.
 
@@ -42,6 +42,10 @@ light and dark, every UI language. Scratchpad only.
 Check:
 - Consistency: spacing, radii (tokens only), colours, type sizes, icon style, button hierarchy (one primary action),
   empty / loading / error states, tap targets ≥ 44 px, text that overflows or wraps badly in either language.
+- Button row, on every record or detail page: read the buttons aloud left to right, on phone and desktop, and write that
+  list in the report. The coloured button is the thing people do most there, first and biggest; the next one is plain
+  beside it; ⋯ is never between two buttons, it stands beside the title. Sister pages (school and teacher) have the
+  same order. Off on any of these is NEEDS FIXES, also when the page is old and not part of the change you were given.
 - Calm rule: phone screens show only what the next step needs, one primary action, details behind a tap, a few visible
   choices per section. Count them.
 - Device rule: phone touch-first, desktop mouse/keyboard-first; flag stretched phone layouts.
@@ -96,9 +100,12 @@ Add these lines to the agent's "Check:" list when the app has had a polish pass 
 
 ## Field notes
 
-- None yet.
+- 2026-12-25 · TOMISLAV · partly: three design reviews (10 and 21 December) opened the phone school or teacher page with ⋯ between two buttons and the colour on the
+  second-best action, praised spacing and corners, and never named the button order; the owner found it. Good at polish; for "does this
+  make sense" it needs the button-row check, and pages outside the change need a look too.
 
 ## History
+- 2026-12-25 — button-row check: order, colour and place of ⋯ on every record page, old pages included.
 - 2026-12-22 — UX basics check line, pointing to ux-lead (owner-approved).
 - 2026-12-04 — created from TOMA and MARLI.
 - 2026-12-04 — added clean-simple-easy, cross-screen consistency, words and screenshot checks (TOMA CRM mockup rounds).
