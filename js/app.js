@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.17.1';
+  var APP_VERSION = '1.17.2';
   var P = window.Proracun, C = window.Crtez;
   var LINK_APLIKACIJE = 'https://bagaljivko.github.io/ZORAN/';
 
@@ -1515,7 +1515,8 @@
     if (dodir && !jePoljeZaKucanje(e.target)) e.preventDefault();
   });
   document.addEventListener('selectstart', function (e) {
-    if (!jePoljeZaKucanje(e.target) && !(e.target.closest && e.target.closest('.link-deljenja'))) e.preventDefault();
+    var misem = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+    if (!jePoljeZaKucanje(e.target) && !(misem && e.target.closest && e.target.closest('.link-deljenja'))) e.preventDefault();
   });
   // ako je pregledač ipak zumirao (npr. „uvek dozvoli zumiranje“ u podešavanjima pristupačnosti), vrati na 100 %
   if (window.visualViewport) {

@@ -318,8 +318,9 @@ html { touch-action: pan-x pan-y; overscroll-behavior: none; scroll-padding-top:
 body { touch-action: pan-x pan-y; overscroll-behavior-y: none; }
 /* Aplikacija: dugi dodir ne označava tekst i ne otvara meni (Copy / Web search); kucanje u poljima radi normalno */
 body.aplikacija { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media (pointer: coarse) { body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } } /* telefon, i novosti i privatnost: označen tekst otvara Google pretragu */
 body.aplikacija input, body.aplikacija textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-body.aplikacija .link-deljenja { -webkit-user-select: all; user-select: all; }
+@media (pointer: fine) { .link-deljenja { -webkit-user-select: all; user-select: all; } } /* samo mišem; na telefonu dugme „Kopiraj link“ */
 body.aplikacija img, body.aplikacija svg { -webkit-user-drag: none; user-drag: none; }
 .instalacija[hidden] { display: none; }
 /* dok se kuca, donja traka se sklanja da ne prekrije polje iznad tastature */
@@ -350,7 +351,7 @@ html.prozor-otvoren { overflow: hidden; }
 .qr-slika { margin: 0.4rem auto 0.2rem; }
 .qr-okvir { width: 248px; height: 248px; margin: 0 auto; border: 1px solid var(--mastilo); }
 .qr-okvir svg { width: 100%; height: 100%; display: block; }
-.link-deljenja { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; margin: 0.5rem 0; }
+.link-deljenja { font-family: var(--mono); font-size: 0.85rem; overflow-wrap: anywhere; margin: 0.5rem 0; }
 .poruka-deljenja { color: var(--akcenat); font-style: italic; min-height: 1.5em; margin: 0.2rem 0 0.4rem; }
 .dugmad-prozor { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .dugmad-prozor button { width: 100%; padding: 0.3rem 0.5rem; line-height: 1.15; }
