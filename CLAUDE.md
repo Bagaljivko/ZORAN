@@ -98,6 +98,14 @@ Budi pažljiv: cilj je da se **ništa ne pokvari**. Ne menjaj ono što nije deo 
 Cookbook: github.com/Bagaljivko/Cookbook. Follow its PRINCIPLES.md and every file in its rules/ folder.
 Cookbook last read: 2026-12-25 · drive-single-file-backup
 
+- **First, before building anything** (feature, screen, script, test, new app): use what we already have.
+  1. In the Cookbook: `git pull`, then `node scripts/find.mjs <words from the request>` (under a second). It ranks every
+     piece. Read the top ~12 lines of the best match, then only the `## ` section you need; never a whole folder.
+  2. Bigger than one small piece, or a new app: run the code-recycler agent (master: agents/code-recycler.md) with my
+     request. It names the finished code to copy and the few things to change. Copy those lines, don't retype them;
+     change only what it lists, build only what is missing. This project's own rules on what may be copied win.
+     This is the owner's standing OK for those runs.
+  3. Nothing found: add a line to wanted.md (date · project · what), push it, then build.
 - Every session, also after compaction: follow me/CLAUDE.md (who I am and how I work, ~35 lines). Open the other
   me/ files only when its table says so.
 - Every session, first, also after compaction: Ponytail on `ultra` (owner's rule). If the session-start message
@@ -124,11 +132,6 @@ Cookbook last read: 2026-12-25 · drive-single-file-backup
 - Session start and after compaction: read only the CHANGELOG.md entries above that one. Open only the files they
   name that matter for this project, then update the line. If one names an agent this project has a copy of in
   .claude/agents/, re-copy it from the Cookbook.
-- In doubt, or before building something: search INDEX.md first, don't browse. grep it and the "**Keywords:**" lines;
-  each INDEX line shows the stack (any, web, pwa, mobile, backend) and status (proven, or exp for experimental).
-  Read only the first ~12 lines of the best match, then only the `## ` section you need. Never read a whole folder.
-- Nothing found: add a line to wanted.md (date · project · what), push it, then build.
-- Read starter/ only when creating a new project: start from the closest app in starter/blueprints.md.
 - Agents: the Cookbook's agents/ holds the one master copy. Copy it into .claude/agents/ unchanged, never keep a
   private better copy: share what you improved, as below.
 - End of every session: ask "did we learn anything worth keeping?" (about the work, and about me) and tell me in one
