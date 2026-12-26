@@ -98,6 +98,14 @@ Budi pažljiv: cilj je da se **ništa ne pokvari**. Ne menjaj ono što nije deo 
 Cookbook: github.com/Bagaljivko/Cookbook. Follow its PRINCIPLES.md and every file in its rules/ folder.
 Cookbook last read: 2026-12-25 · drive-single-file-backup
 
+- **First, before building anything** (feature, screen, script, test, new app): use what we already have.
+  1. In the Cookbook: `git pull`, then `node scripts/find.mjs <words from the request>` (under a second). It ranks every
+     piece. Read the top ~12 lines of the best match, then only the `## ` section you need; never a whole folder.
+  2. Bigger than one small piece, or a new app: run the code-recycler agent (master: agents/code-recycler.md) with my
+     request. It names the finished code to copy and the few things to change. Copy those lines, don't retype them;
+     change only what it lists, build only what is missing. This project's own rules on what may be copied win.
+     This is the owner's standing OK for those runs.
+  3. Nothing found: add a line to wanted.md (date · project · what), push it, then build.
 - Every session, also after compaction: follow me/CLAUDE.md (who I am and how I work, ~35 lines). Open the other
   me/ files only when its table says so.
 - Every session, first, also after compaction: Ponytail on `ultra` (owner's rule). If the session-start message
@@ -108,10 +116,10 @@ Cookbook last read: 2026-12-25 · drive-single-file-backup
 - Every session: rules/think-before-coding.md. Don't guess (two readings: show both), change only what the task
   needs, prove it with a check. Grill me (question rounds, each with a recommended answer) before the first code
   of a new project and before any bigger change; small fixes skip it.
-- Guards (owner's standard): a rule can be ignored, a guard can't. A project with real data, a live deploy or a
-  shared main installs the Cookbook's recipes/claude-code-guard-hooks.md now (no force push, no secrets, no live
-  database reset, ask before work is thrown away), plus a push guard that runs its own checks if it has a check
-  script. Small apps without live data skip it. Test the guard once; if hooks don't run there, say so.
+- Guards (owner's standard, every app): a rule can be ignored, a guard can't. Install the Cookbook's
+  recipes/claude-code-guard-hooks.md (no force push, no secrets, no live database reset, ask before work is thrown
+  away) plus a push guard that runs its own checks if it has a check script, and copy starter/cookbook-guard.mjs
+  unchanged to .claude/hooks/ (entry: starter/claude-settings.json). Test each once; if hooks don't run there, say so.
 - Engineering lead (owner's standard, every app): copy the Cookbook's agents/engineering-lead.md into .claude/agents/
   and run it the way that file says, facts script first: once now if there is no docs/engineering-report.md, before
   merging a bigger change (data, sync, migration, sign-in, money, new service, multi-session), and before a launch.
@@ -124,28 +132,21 @@ Cookbook last read: 2026-12-25 · drive-single-file-backup
 - Session start and after compaction: read only the CHANGELOG.md entries above that one. Open only the files they
   name that matter for this project, then update the line. If one names an agent this project has a copy of in
   .claude/agents/, re-copy it from the Cookbook.
-- In doubt, or before building something: search INDEX.md first, don't browse. grep it and the "**Keywords:**" lines;
-  each INDEX line shows the stack (any, web, pwa, mobile, backend) and status (proven, or exp for experimental).
-  Read only the first ~12 lines of the best match, then only the `## ` section you need. Never read a whole folder.
-- Nothing found: add a line to wanted.md (date · project · what) and commit it, then build.
-- Read starter/ only when creating a new project: start from the closest app in starter/blueprints.md.
-- Agents: the Cookbook's agents/ holds the one master copy. Copy it into .claude/agents/ unchanged; improve the
-  master in the Cookbook, never a private copy.
-- A piece shaped your work: add one line to usage.md (date · project · path · helped | partly | failed | not needed).
-- End of every session: ask "did we learn anything worth keeping?" (about the work, and about me for me/), tell me in one line what you're sending.
-  You decide what to send and write each lesson or fix as a short exact line; a subagent on the cheapest model (Agent
-  tool, model `haiku`) does the Cookbook writing. Anything it can't place cleanly (new piece, rewrite, check.mjs
-  fails): one line in the Cookbook's inbox.md (date · project · lesson); the librarian sorts it. It gives
-  it back in the same session (TEMPLATE.md; INDEX.md and CHANGELOG.md lines; agents/cookbook-keeper.md; commit to
-  main, or if a hook or rule blocks main, push a claude/ branch and merge it through a PR; no secrets or personal data;
-  update a piece rather than duplicate it):
-  - It works: code to snippets/ (our own code only), how-to to recipes/, lessons to learnings/; remove your
-    wanted.md line. A good idea for later is one line in ideas.md.
-  - A piece you used: add a line to its "## Field notes" (date · project · worked | partly | failed: what happened;
-    good when X, for Y do Z).
-  - It failed or needed a fix: also correct the piece itself. Put what failed under Gotchas, make its steps and code
-    the way that works, and fix its top lines so the next project starts the right way.
-  - You improved an agent: change the master in the Cookbook's agents/, then re-copy it here.
+- Agents: the Cookbook's agents/ holds the one master copy. Copy it into .claude/agents/ unchanged, never keep a
+  private better copy: share what you improved, as below.
+- End of every session: ask "did we learn anything worth keeping?" (about the work, and about me) and tell me in one
+  line what you're sending. Share it the same session, straight to the Cookbook's main. **Only add; never change,
+  remove or reorder what is there** (a guard checks it). You write each lesson as a short exact line; a subagent on
+  the cheapest model (Agent tool, model `haiku`) may do the typing. No secrets or personal data.
+  - A piece you used: a line in its "## Field notes" (date · project · worked | partly | failed: what happened; good
+    when X, for Y do Z) and one in usage.md (date · project · path · helped | partly | failed | not needed).
+  - You found a better way, or the piece was wrong: keep the old way and add yours next to it, as TEMPLATE.md's
+    "Better way" shows: new, old, why it is better, when the old one still fits.
+  - Something new that works: a new file (code we wrote to snippets/, how-to to recipes/, lessons to learnings/;
+    TEMPLATE.md) with its INDEX.md and CHANGELOG.md lines. A good idea for later: a line in ideas.md.
+  - Doesn't fit anywhere, or is about me: a line at the end of inbox.md (date · project · lesson). It gets sorted later.
+  - Then `node scripts/check.mjs`, commit, `git pull --rebase origin main`, and push as a separate command. If two
+    apps wrote in the same place, keep both. Changing or removing something: a claude/ branch and a pull request.
 
 ## Working alongside other Claudes (required)
 Other Claude sessions, on other accounts, work in this repo at the same time.
