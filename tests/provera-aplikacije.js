@@ -83,6 +83,14 @@ async function proveriUredjaj(b, ime, opcije, dodir) {
     await pg.touchscreen.tap(200, 400); await cekaj(80); await pg.touchscreen.tap(200, 400); await cekaj(400);
     var zum = await pg.evaluate(function () { return visualViewport.scale; });
     stavka('Uređaji', ime + ': dvostruki dodir ne zumira', zum === 1, 'scale = ' + zum);
+    // vlasnik, 26. 12. 2026: dodir na tekst nikad ne otvara Google pretragu, pa na telefonu ne sme da se označi NIJEDAN tekst (i u zatvorenim prozorima)
+    var oznacivo = await pg.evaluate(function () {
+      if (!matchMedia('(pointer: coarse)').matches) return [];
+      return Array.prototype.filter.call(document.querySelectorAll('body, body *'), function (e) {
+        return !e.matches('input, textarea, select, option, script, style') && Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.data.trim(); }) && getComputedStyle(e).userSelect !== 'none';
+      }).map(function (e) { return (e.className || e.tagName) + ' "' + e.textContent.trim().slice(0, 30) + '"'; });
+    });
+    stavka('Uređaji', ime + ': nijedan tekst ne može da se označi (Google pretraga se nikad ne otvara)', !oznacivo.length, oznacivo.slice(0, 5).join(' · '));
     // dva prsta i dugi dodir: ništa se ne zumira, tekst se ne označava i ne otvara se meni (osim u poljima)
     var dva = await pg.evaluate(function () {
       function dodir(id, x) { return new Touch({ identifier: id, target: document.body, clientX: x, clientY: 300 }); }
