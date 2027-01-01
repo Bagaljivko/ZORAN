@@ -574,7 +574,9 @@ async function proveriPoruku(b) {
   pg.on('console', function (m) { if (m.type() === 'error' || m.type() === 'warning') konzola.push(m.text()); });
   pg.on('pageerror', function (e) { konzola.push(e.message); });
   await pg.goto(URL); await cekaj(3400);
-  var vidljiv = await pg.evaluate(function () { var b = document.querySelector('#poruka-autora'); return !b.hidden && /SolidWorks/.test(b.textContent); });
+  var naProracunu = await pg.evaluate(function () { return !document.querySelector('#poruka-autora').hidden; });
+  await pg.click('.donja-traka [data-idi="uvoz"]'); await cekaj(300);
+  var vidljiv = !naProracunu && await pg.evaluate(function () { var b = document.querySelector('#poruka-autora'); return !b.hidden && /SolidWorks/.test(b.textContent); });
   await pg.click('#poruka-autora-vise'); await cekaj(300);
   var prozor = await pg.evaluate(function () { var d = document.querySelector('#prozor-poruka'); return { otvoren: d.open && d.matches(':modal'), koraci: d.querySelectorAll('ol li').length, baner: !document.querySelector('#poruka-autora').hidden }; });
   await pg.click('#poruka-odgovori'); await cekaj(400);

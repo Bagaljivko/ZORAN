@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var APP_VERSION = '1.17.3';
+  var APP_VERSION = '1.17.4';
   var P = window.Proracun, C = window.Crtez;
   var LINK_APLIKACIJE = 'https://bagaljivko.github.io/ZORAN/';
 
@@ -147,6 +147,7 @@
   };
   var sirokUpit = window.matchMedia('(min-width: 1100px)');
   var trenutni = 'proracun';
+  var naPromenuEkrana = function () {};
 
   function prikaziEkran(ime, bezIstorije) {
     if (!EKRANI[ime]) ime = 'proracun';
@@ -181,6 +182,7 @@
     }
     if (ime === 'podesavanja') osveziDijagnostiku();
     osveziVidljivo();
+    naPromenuEkrana();
     window.scrollTo(0, 0);
   }
   document.addEventListener('click', function (e) {
@@ -1991,7 +1993,7 @@
   })();
 
   // ------------------------------------------------------------------
-  // Poruka autora korisnicima: jednokratna, dok ne istekne
+  // Poruka autora korisnicima: jednokratna, dok ne istekne; samo na ekranu „Uvoz“ (SolidWorks)
   // ------------------------------------------------------------------
   var PORUKE = [{
     id: 'solidworks-makro-2026-11',
@@ -2014,12 +2016,15 @@
     var danas = new Date().toISOString().slice(0, 10);
     var p = PORUKE.filter(function (x) { return x.vaziDo > danas && !(stanje[x.id] && (stanje[x.id].procitano || stanje[x.id].prikaza >= 3)); })[0];
     if (!p) return;
-    var baner = $('#poruka-autora'), pr = $('#prozor-poruka');
-    function zapamti() { var s = citaj(KLJUC, {}) || {}; s[p.id] = Object.assign({}, s[p.id], { procitano: true }); pisi(KLJUC, s); }
+    var baner = $('#poruka-autora'), pr = $('#prozor-poruka'), gotovo = false, brojano = false;
+    function zapamti() { gotovo = true; var s = citaj(KLJUC, {}) || {}; s[p.id] = Object.assign({}, s[p.id], { procitano: true }); pisi(KLJUC, s); }
     function prikazi() {
-      if (!baner.hidden) return;
+      // ne preko obaveštenja o novoj verziji
+      baner.hidden = gotovo || trenutni !== 'uvoz' || !$('#obavestenje-verzija').hidden;
+      if (baner.hidden) return;
       $('#poruka-autora-tekst').textContent = p.kratko;
-      baner.hidden = false;
+      if (brojano) return;
+      brojano = true;
       var s = citaj(KLJUC, {}) || {}; s[p.id] = Object.assign({}, s[p.id]); s[p.id].prikaza = (s[p.id].prikaza || 0) + 1; pisi(KLJUC, s);
     }
     function otvoriPoruku() {
@@ -2042,12 +2047,7 @@
       zatvoriPoruku();
       setTimeout(function () { otvoriUtisak('idea', $('#dugme-utisak'), p.odgovor.replace(/\\n/g, '\n')); }, 50);
     });
-    // ne preko obaveštenja o novoj verziji: tada se pokaže kad se ono zatvori
-    var ver = $('#obavestenje-verzija');
-    if (!ver.hidden) {
-      $('#zatvori-obavestenje').addEventListener('click', function () { setTimeout(prikazi, 300); });
-      $('#link-novosti-baner').addEventListener('click', function () { setTimeout(prikazi, 300); });
-    } else prikazi();
+    naPromenuEkrana = prikazi;
   })();
 
   // ------------------------------------------------------------------
