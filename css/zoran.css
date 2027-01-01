@@ -622,7 +622,8 @@ main.radni .ekran.aktivan { animation: none; }
 .prekidac.pokret-klizni input:checked + span { background: transparent; }
 .prekidac.pokret-klizni span { transition: color .2s ease-out; }
 /* 4 kartice: linija pod aktivnom karticom klizi */
-.pokret-kartice { position: relative; }
+/* samo gornja: donja traka mora da ostane position: fixed */
+.gornja-traka.pokret-kartice { position: relative; }
 .pokret-traka { position: absolute; top: 0; left: 0; height: 2px; background: var(--mastilo); pointer-events: none; opacity: 0; }
 .pokret-kartice.pokret-spremno > .pokret-traka { transition: transform .3s cubic-bezier(.3, 1.25, .5, 1), width .3s cubic-bezier(.3, 1.25, .5, 1); }
 .donja-traka.pokret-kartice button[aria-current="page"] span { border-bottom-color: transparent; }
