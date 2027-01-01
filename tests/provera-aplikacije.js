@@ -74,6 +74,15 @@ async function proveriUredjaj(b, ime, opcije, dodir) {
     malo = malo.concat(r.malo.map(function (x) { return e + ': ' + x; }));
     fontovi = fontovi.concat(r.fontovi);
   }
+  // 1. 1. 2027: animacija je poništila position: fixed, pa je meni bio na kraju stranice (#53)
+  var meni = await pg.evaluate(function () {
+    location.hash = 'proracun'; scrollTo(0, 0);
+    return Array.prototype.some.call(document.querySelectorAll('.donja-traka, .gornja-traka'), function (n) {
+      var b = n.getBoundingClientRect();
+      return getComputedStyle(n).display !== 'none' && b.height > 0 && b.top >= 0 && b.bottom <= innerHeight + 1 && n.classList.contains('pokret-kartice');
+    });
+  });
+  stavka('Uređaji', ime + ': meni se vidi na ekranu bez skrolovanja', meni);
   stavka('Uređaji', ime + ': bez horizontalnog skrola', !skrol.length, skrol.join('; '));
   stavka('Izgled', ime + ': dodirne površine ≥ 44×44 px', !malo.length, Array.from(new Set(malo)).slice(0, 6).join('; '));
   stavka('Uređaji', ime + ': polja za kucanje ≥ 16 px', !fontovi.length, fontovi.join(','));
